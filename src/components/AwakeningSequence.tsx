@@ -118,7 +118,8 @@ export function AwakeningSequence({
     onComplete();
   }, [onComplete]);
 
-  // Show hover-only controls temporarily on pointer activity
+  // Pure cinema mode: hidden at start, auto-hides controls & cursor after 2.0s idle.
+  // Never triggered by clip/stage transitions.
   useEffect(() => {
     const show = () => {
       setControlsVisible(true);
@@ -127,13 +128,15 @@ export function AwakeningSequence({
       }
       hideTimerRef.current = window.setTimeout(() => {
         setControlsVisible(false);
-      }, 2400);
+      }, 2000);
     };
-    window.addEventListener("pointermove", show, { passive: true });
+    window.addEventListener("mousemove", show, { passive: true });
     window.addEventListener("touchstart", show, { passive: true });
+    window.addEventListener("keydown", show);
     return () => {
-      window.removeEventListener("pointermove", show);
+      window.removeEventListener("mousemove", show);
       window.removeEventListener("touchstart", show);
+      window.removeEventListener("keydown", show);
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
     };
   }, []);
@@ -156,13 +159,13 @@ export function AwakeningSequence({
   useEffect(() => {
     if (stage !== "07") return;
     transitionedRef.current["07"] = false;
-    setSub07(false);
     const v = v07Ref.current;
     if (v) {
       v.currentTime = 0;
       playClip(v, 1.0);
     }
     const fadeIn = window.requestAnimationFrame(() => {
+      setSub07(false);
       window.requestAnimationFrame(() => setOp07(1));
     });
     return () => window.cancelAnimationFrame(fadeIn);
@@ -171,15 +174,19 @@ export function AwakeningSequence({
   // Rupture intertitle timeline (pause-aware, 4.8s total)
   useEffect(() => {
     if (stage !== "RUPTURE") return;
-    setRupLine1(false);
-    setRupLine2(false);
-    setRupFadeOut(false);
 
     let elapsed = 0;
     let last = performance.now();
+    let initialized = false;
     let raf = 0;
 
     const tick = (now: number) => {
+      if (!initialized) {
+        initialized = true;
+        setRupLine1(false);
+        setRupLine2(false);
+        setRupFadeOut(false);
+      }
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       if (!pausedRef.current) {
@@ -202,7 +209,6 @@ export function AwakeningSequence({
   useEffect(() => {
     if (stage !== "08a") return;
     transitionedRef.current["08a"] = false;
-    setSub08a(null);
     const v = v08aRef.current;
     if (v) {
       v.currentTime = 0;
@@ -212,6 +218,7 @@ export function AwakeningSequence({
       v08bRef.current.load();
     }
     const fadeIn = window.requestAnimationFrame(() => {
+      setSub08a(null);
       window.requestAnimationFrame(() => setOp08a(1));
     });
     return () => window.cancelAnimationFrame(fadeIn);
@@ -221,7 +228,6 @@ export function AwakeningSequence({
   useEffect(() => {
     if (stage !== "08b") return;
     transitionedRef.current["08b"] = false;
-    setSub08b(null);
     const v = v08bRef.current;
     if (v) {
       if (v.currentTime > 0.4) v.currentTime = 0;
@@ -231,6 +237,7 @@ export function AwakeningSequence({
       v09Ref.current.load();
     }
     const fadeIn = window.requestAnimationFrame(() => {
+      setSub08b(null);
       window.requestAnimationFrame(() => setOp08b(1));
     });
     return () => window.cancelAnimationFrame(fadeIn);
@@ -421,7 +428,11 @@ export function AwakeningSequence({
   };
 
   return (
-    <div className="fixed inset-0 z-20 bg-[#000000] overflow-hidden">
+    <div
+      className={`fixed inset-0 z-20 bg-[#000000] overflow-hidden ${
+        controlsVisible ? "cursor-default" : "cursor-none"
+      }`}
+    >
       {/* Scene 07 — Broken Guitar (real dead-string audio, zero music) */}
       <video
         ref={v07Ref}
@@ -479,7 +490,7 @@ export function AwakeningSequence({
         }`}
         style={{
           background:
-            "linear-gradient(to top, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.82) 34%, rgba(0,0,0,0.32) 68%, rgba(0,0,0,0) 100%)",
+            "linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.96) 26%, rgba(0,0,0,0.52) 60%, rgba(0,0,0,0) 100%)",
         }}
       />
 

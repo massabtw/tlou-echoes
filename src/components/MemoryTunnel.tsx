@@ -13,13 +13,19 @@ interface MemoryTunnelProps {
   onComplete: () => void;
 }
 
-const PLANE_WIDTH = 10.6;
-const PLANE_HEIGHT = 6.0;
+const PLANE_WIDTH = 12.2;
+const PLANE_HEIGHT = 6.86;
 const MIN_Z = -116;
 const MAX_Z = 0;
 const COMPLETE_Z = -109.5;
 const MAX_ACTIVE_DISTANCE = 26;
 const MAX_PLAYING_VIDEOS = 2;
+
+// Monotonic 0..1 smoothstep as camera travels forward (decreasing z) from startZ to endZ
+function depthProgress(z: number, startZ: number, endZ: number): number {
+  const t = THREE.MathUtils.clamp((startZ - z) / (startZ - endZ), 0, 1);
+  return t * t * (3 - 2 * t);
+}
 
 const PLANE_VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
@@ -109,7 +115,8 @@ const SPORE_FRAGMENT_SHADER = /* glsl */ `
     if (d > 0.5) discard;
 
     float glow = pow(1.0 - d * 2.0, 2.15);
-    float coldMix = smoothstep(-58.0, -82.0, vDepthZ);
+    // Warm golden on Planes 01-04 (z >= -72), cooling to slate past -72
+    float coldMix = 1.0 - smoothstep(-90.0, -72.0, vDepthZ);
     vec3 col = mix(uWarmColor, uColdColor, coldMix);
     float alpha = glow * vTwinkle * uGlobalAlpha * mix(0.68, 0.52, coldMix);
     gl_FragColor = vec4(col, alpha);
@@ -180,7 +187,7 @@ export function MemoryTunnel({
     const fog = new THREE.FogExp2("#040403", 0.022);
     scene.fog = fog;
 
-    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 200);
     camera.position.set(0, 0, 0);
 
     // Build 6 floating 16:9 memory planes
@@ -287,7 +294,7 @@ export function MemoryTunnel({
     const spores = new THREE.Points(sporeGeometry, sporeMaterial);
     scene.add(spores);
 
-    // Subtle vertical rain streaks concentrated around Seattle & Santa Barbara (z: -68 -> -118)
+    // Subtle vertical rain streaks starting past Plane 04 (z: -76 -> -122)
     const rainCount = 190;
     const rainPositions = new Float32Array(rainCount * 6);
     const rainSpeeds = new Float32Array(rainCount);
@@ -296,7 +303,7 @@ export function MemoryTunnel({
     for (let i = 0; i < rainCount; i++) {
       const rx = (Math.random() - 0.5) * 28;
       const ry = (Math.random() - 0.5) * 18;
-      const rz = -68 - Math.random() * 52;
+      const rz = -76 - Math.random() * 46;
       const len = 0.65 + Math.random() * 0.95;
       rainLengths[i] = len;
       rainSpeeds[i] = 14 + Math.random() * 10;
@@ -480,8 +487,8 @@ export function MemoryTunnel({
       camera.rotation.y = -smoothPointerX * 0.038;
       camera.rotation.x = smoothPointerY * 0.028;
 
-      // Atmospheric warm -> cold shift along z = -58 .. -96
-      const coldMix = THREE.MathUtils.smoothstep(camZ, -58, -96);
+      // Atmospheric warm -> cold shift starting after Plane 04 (z = -72 .. -92)
+      const coldMix = depthProgress(camZ, -72, -92);
       fog.color.copy(warmBg).lerp(coldBg, coldMix);
       scene.background = fog.color;
       fog.density = THREE.MathUtils.lerp(0.021, 0.026, coldMix);
@@ -504,8 +511,8 @@ export function MemoryTunnel({
       sporeMaterial.uniforms.uTime.value = elapsed;
       sporeMaterial.uniforms.uGlobalAlpha.value = isEnteredRef.current ? 0.78 : 0.62;
 
-      // Update cold rain streaks
-      const rainOpacity = THREE.MathUtils.smoothstep(camZ, -60, -86) * 0.24;
+      // Update cold rain streaks (strictly 0.0 until camZ < -76, full past -90)
+      const rainOpacity = depthProgress(camZ, -76, -90) * 0.26;
       rainMaterial.opacity = rainOpacity;
       rainLines.visible = rainOpacity > 0.005;
       if (rainLines.visible) {

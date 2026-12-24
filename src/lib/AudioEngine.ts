@@ -229,9 +229,9 @@ class EchoAudioEngine {
     if (!this.ctx || !this.tunnelActive) return;
     const now = this.ctx.currentTime;
 
-    // z = -62 -> warm/open (15000Hz, rain 0)
+    // z = -76 -> warm/open (15000Hz, rain 0) — stays completely dry across Planes 01-04
     // z = -108 -> muffled/cold (680Hz, rain soft)
-    const raw = (-62 - z) / (108 - 62);
+    const raw = (-76 - z) / (108 - 76);
     const t = Math.max(0, Math.min(1, raw));
     const eased = t * t * (3 - 2 * t);
 

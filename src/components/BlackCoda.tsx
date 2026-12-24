@@ -21,6 +21,8 @@ export function BlackCoda({
   const [stage, setStage] = useState<CodaStage>("beat1");
   const [showActions, setShowActions] = useState(false);
   const [emblemFailed, setEmblemFailed] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(false);
+  const [cursorActive, setCursorActive] = useState(false);
 
   useEffect(() => {
     const timers: number[] = [];
@@ -37,14 +39,56 @@ export function BlackCoda({
     };
   }, []);
 
+  // Pure cinema mode: auto-hide controls & cursor after 2s idle during Beats 1 & 2.
+  // Once Beat 3 actions appear, keep the cursor normal on pointer movement for frictionless clicking.
+  useEffect(() => {
+    let hideTimer: number | null = null;
+    const isFinalInteractive = stage === "beat3" && showActions;
+
+    const handleActivity = () => {
+      setControlsVisible(true);
+      setCursorActive(true);
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      if (!isFinalInteractive) {
+        hideTimer = window.setTimeout(() => {
+          setControlsVisible(false);
+          setCursorActive(false);
+        }, 2000);
+      }
+    };
+
+    window.addEventListener("mousemove", handleActivity, { passive: true });
+    window.addEventListener("touchstart", handleActivity, { passive: true });
+    window.addEventListener("keydown", handleActivity);
+    return () => {
+      window.removeEventListener("mousemove", handleActivity);
+      window.removeEventListener("touchstart", handleActivity);
+      window.removeEventListener("keydown", handleActivity);
+      if (hideTimer !== null) window.clearTimeout(hideTimer);
+    };
+  }, [stage, showActions]);
+
+  const showCursor = cursorActive || (stage === "beat3" && showActions && controlsVisible);
+
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#000000] px-6 text-center overflow-hidden">
+    <div
+      className={`fixed inset-0 z-30 flex items-center justify-center bg-[#000000] px-6 text-center overflow-hidden ${
+        showCursor ? "cursor-default" : "cursor-none"
+      }`}
+    >
       {/* Top-right borderless sound toggle */}
       <button
         type="button"
         onClick={onToggleMute}
         aria-label={isMuted ? "Ativar som" : "Silenciar"}
-        className="fixed top-6 right-6 md:top-7 md:right-8 z-40 bg-transparent border-0 p-1 text-[#EAE6DF]/45 hover:text-[#EAE6DF]/90 transition-opacity duration-500 cursor-pointer focus:outline-none"
+        className={`fixed top-6 right-6 md:top-7 md:right-8 z-40 bg-transparent border-0 p-1 text-[#EAE6DF]/45 hover:text-[#EAE6DF]/90 transition-opacity duration-500 cursor-pointer focus:outline-none ${
+          controlsVisible
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none"
+        }`}
       >
         {isMuted ? (
           <svg
