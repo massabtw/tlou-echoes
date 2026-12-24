@@ -85,11 +85,11 @@ export const TUNNEL_MEMORIES: TunnelMemory[] = [
   },
 ];
 
-// Frame-verified against encoded 08a-porch-again.mp4 and 08b-porch-forgive.mp4
+// Frame-verified against re-cropped 07, 08a-porch-again.mp4 and 08b-porch-forgive.mp4
 export const AWAKENING_SUBTITLES = {
   scene07: {
-    start: 2.0,
-    end: 17.5,
+    start: 4.2,
+    end: 11.8,
     text: "Sem os dois dedos, até a música dele virou silêncio.",
   } as TimedSubtitle,
   rupture: {
@@ -98,30 +98,30 @@ export const AWAKENING_SUBTITLES = {
   },
   scene08a: [
     {
-      start: 1.8,
-      end: 5.5,
+      start: 1.1,
+      end: 5.2,
       text: "«Se de alguma forma Deus me desse uma segunda chance naquele momento...»",
     },
     {
-      start: 7.5,
-      end: 11.4,
+      start: 7.4,
+      end: 11.6,
       text: "«...eu faria tudo de novo.»",
     },
   ] as TimedSubtitle[],
   scene08b: [
     {
-      start: 1.4,
-      end: 5.0,
+      start: 1.2,
+      end: 4.5,
       text: "«Eu não acho que um dia vou conseguir te perdoar por isso.»",
     },
     {
-      start: 11.4,
-      end: 14.8,
+      start: 10.8,
+      end: 14.5,
       text: "«Mas eu gostaria de tentar.»",
     },
     {
-      start: 23.6,
-      end: 27.0,
+      start: 22.7,
+      end: 26.2,
       text: "«Eu ia gostar disso.»",
     },
   ] as TimedSubtitle[],

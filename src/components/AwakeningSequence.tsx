@@ -43,6 +43,32 @@ export function AwakeningSequence({
   const [sub07, setSub07] = useState(false);
   const [sub08a, setSub08a] = useState<string | null>(null);
   const [sub08b, setSub08b] = useState<string | null>(null);
+  const [renderedPorchSub, setRenderedPorchSub] = useState<string | null>(null);
+  const porchFadeTimerRef = useRef<number | null>(null);
+
+  const activePorchSub = stage === "08a" ? sub08a : stage === "08b" ? sub08b : null;
+
+  const setPorchCaption = useCallback((next: string | null) => {
+    if (porchFadeTimerRef.current !== null) {
+      window.clearTimeout(porchFadeTimerRef.current);
+      porchFadeTimerRef.current = null;
+    }
+    if (next) {
+      setRenderedPorchSub(next);
+    } else {
+      porchFadeTimerRef.current = window.setTimeout(() => {
+        setRenderedPorchSub(null);
+      }, 260);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (porchFadeTimerRef.current !== null) {
+        window.clearTimeout(porchFadeTimerRef.current);
+      }
+    };
+  }, []);
 
   const v07Ref = useRef<HTMLVideoElement | null>(null);
   const v08aRef = useRef<HTMLVideoElement | null>(null);
@@ -142,7 +168,7 @@ export function AwakeningSequence({
     return () => window.cancelAnimationFrame(fadeIn);
   }, [stage, playClip]);
 
-  // Rupture intertitle timeline (pause-aware)
+  // Rupture intertitle timeline (pause-aware, 4.8s total)
   useEffect(() => {
     if (stage !== "RUPTURE") return;
     setRupLine1(false);
@@ -158,10 +184,10 @@ export function AwakeningSequence({
       last = now;
       if (!pausedRef.current) {
         elapsed += dt;
-        if (elapsed >= 0.15) setRupLine1(true);
-        if (elapsed >= 1.35) setRupLine2(true);
-        if (elapsed >= 3.45) setRupFadeOut(true);
-        if (elapsed >= 4.05) {
+        if (elapsed >= 0.3) setRupLine1(true);
+        if (elapsed >= 1.9) setRupLine2(true);
+        if (elapsed >= 4.3) setRupFadeOut(true);
+        if (elapsed >= 4.8) {
           setStage("08a");
           return;
         }
@@ -258,11 +284,13 @@ export function AwakeningSequence({
       v08aRef.current?.pause();
       setOp08a(0);
       setSub08a(null);
+      setPorchCaption(null);
       setStage("08b");
     } else if (stage === "08b") {
       v08bRef.current?.pause();
       setOp08b(0);
       setSub08b(null);
+      setPorchCaption(null);
       setStage("09");
     } else if (stage === "09") {
       finishSequence();
@@ -316,7 +344,9 @@ export function AwakeningSequence({
   const handle08aTime = () => {
     const v = v08aRef.current;
     if (!v || stageRef.current !== "08a") return;
-    setSub08a(findActiveSubtitle(AWAKENING_SUBTITLES.scene08a, v.currentTime));
+    const next = findActiveSubtitle(AWAKENING_SUBTITLES.scene08a, v.currentTime);
+    setSub08a(next);
+    setPorchCaption(next);
 
     if (
       v.duration &&
@@ -325,6 +355,7 @@ export function AwakeningSequence({
     ) {
       transitionedRef.current["08a"] = true;
       setSub08a(null);
+      setPorchCaption(null);
       setOp08a(0);
       // Crossfade straight into 08b without black gap
       setStage("08b");
@@ -336,6 +367,7 @@ export function AwakeningSequence({
     if (stageRef.current === "08a" && !transitionedRef.current["08a"]) {
       transitionedRef.current["08a"] = true;
       setSub08a(null);
+      setPorchCaption(null);
       setOp08a(0);
       setStage("08b");
     }
@@ -344,7 +376,9 @@ export function AwakeningSequence({
   const handle08bTime = () => {
     const v = v08bRef.current;
     if (!v || stageRef.current !== "08b") return;
-    setSub08b(findActiveSubtitle(AWAKENING_SUBTITLES.scene08b, v.currentTime));
+    const next = findActiveSubtitle(AWAKENING_SUBTITLES.scene08b, v.currentTime);
+    setSub08b(next);
+    setPorchCaption(next);
 
     if (
       v.duration &&
@@ -353,6 +387,7 @@ export function AwakeningSequence({
     ) {
       transitionedRef.current["08b"] = true;
       setSub08b(null);
+      setPorchCaption(null);
       setOp08b(0);
       setStage("09");
       window.setTimeout(() => v.pause(), 680);
@@ -363,6 +398,7 @@ export function AwakeningSequence({
     if (stageRef.current === "08b" && !transitionedRef.current["08b"]) {
       transitionedRef.current["08b"] = true;
       setSub08b(null);
+      setPorchCaption(null);
       setOp08b(0);
       setStage("09");
     }
@@ -383,8 +419,6 @@ export function AwakeningSequence({
       finishSequence();
     }
   };
-
-  const activePorchSub = stage === "08a" ? sub08a : stage === "08b" ? sub08b : null;
 
   return (
     <div className="fixed inset-0 z-20 bg-[#000000] overflow-hidden">
@@ -438,20 +472,20 @@ export function AwakeningSequence({
         style={{ opacity: op09 }}
       />
 
-      {/* Dark bottom scrim covering burned-in English subtitles on 08a & 08b */}
+      {/* Soft cinematic bottom gradient covering burned-in English subtitles on 08a & 08b */}
       <div
-        className={`fixed inset-x-0 bottom-0 h-[28vh] z-[25] pointer-events-none transition-opacity duration-500 ${
+        className={`fixed inset-x-0 bottom-0 h-[24vh] z-[25] pointer-events-none transition-opacity duration-500 ${
           stage === "08a" || stage === "08b" ? "opacity-100" : "opacity-0"
         }`}
         style={{
           background:
-            "linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 46%, rgba(0,0,0,0.72) 72%, rgba(0,0,0,0) 100%)",
+            "linear-gradient(to top, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.82) 34%, rgba(0,0,0,0.32) 68%, rgba(0,0,0,0) 100%)",
         }}
       />
 
       {/* Subtle bottom gradient for Scene 07 legibility */}
       <div
-        className={`fixed inset-x-0 bottom-0 h-[22vh] z-[25] pointer-events-none transition-opacity duration-700 ${
+        className={`fixed inset-x-0 bottom-0 h-[22vh] z-[25] pointer-events-none transition-opacity duration-[250ms] ${
           stage === "07" && sub07 ? "opacity-100" : "opacity-0"
         }`}
         style={{
@@ -462,7 +496,7 @@ export function AwakeningSequence({
 
       {/* Scene 07 caption */}
       <div
-        className={`fixed inset-x-0 bottom-10 md:bottom-12 z-30 flex justify-center px-6 text-center pointer-events-none transition-all duration-700 ${
+        className={`fixed inset-x-0 bottom-10 md:bottom-12 z-30 flex justify-center px-6 text-center pointer-events-none transition-all duration-[250ms] ease-out ${
           stage === "07" && sub07
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-1.5"
@@ -506,18 +540,18 @@ export function AwakeningSequence({
         </div>
       )}
 
-      {/* Porch PT-BR timed subtitles (08a & 08b) */}
+      {/* Porch PT-BR timed subtitles (08a & 08b) with smooth 250ms fade */}
       <div
-        className={`fixed inset-x-0 bottom-8 md:bottom-10 z-30 flex justify-center px-6 text-center pointer-events-none transition-opacity duration-300 ${
+        className={`fixed inset-x-0 bottom-8 md:bottom-10 z-30 flex justify-center px-6 text-center pointer-events-none transition-opacity duration-[250ms] ease-out ${
           activePorchSub ? "opacity-100" : "opacity-0"
         }`}
       >
-        {activePorchSub && (
+        {renderedPorchSub && (
           <p
             className="max-w-3xl text-lg md:text-2xl italic leading-snug text-[#F2EEE6] drop-shadow-[0_2px_14px_rgba(0,0,0,0.98)]"
             style={{ fontFamily: "var(--font-serif)" }}
           >
-            {activePorchSub}
+            {renderedPorchSub}
           </p>
         )}
       </div>
